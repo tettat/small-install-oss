@@ -24,7 +24,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Ensure Android SDK 34
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" || ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
+          fi
       - run: gradle -p android assembleDebug lintDebug
       - name: Publish, verify, resume and revoke
         run: ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0" node --test integration.mjs
@@ -35,3 +39,5 @@ jobs:
           docker compose up --build --wait
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8787/health
           docker compose exec -T install sh -c 'command -v apksigner && command -v aapt'
+          docker compose cp android/app/build/outputs/apk/debug/app-debug.apk install:/tmp/fixture.apk
+          docker compose exec -T install node --input-type=module -e "import {inspect} from './inspect.mjs'; await inspect('/tmp/fixture.apk')"

@@ -7,7 +7,7 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:label="SmallInstall" android:dataExtractionRules="@xml/extraction" android:allowBackup="false"
+    <application android:label="SmallInstall" android:dataExtractionRules="@xml/extraction" android:allowBackup="false" android:fullBackupContent="false"
         android:usesCleartextTraffic="false" android:icon="@drawable/ic_install"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
