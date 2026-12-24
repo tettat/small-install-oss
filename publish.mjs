@@ -13,15 +13,18 @@ if (
 const body = await openAsBlob(path);
 const digest = createHash('sha256');
 for await (const chunk of body.stream()) digest.update(chunk);
-const response = await fetch(new URL('/releases/' + app, base), {
-  method: 'PUT',
-  redirect: 'error',
-  body,
-  headers: {
-    Authorization: 'Bearer ' + token,
-    'X-Sha256': digest.digest('hex'),
+const response = await fetch(
+  new URL(base.href.replace(/\/$/, '') + '/releases/' + app),
+  {
+    method: 'PUT',
+    redirect: 'error',
+    body,
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'X-Sha256': digest.digest('hex'),
+    },
   },
-});
+);
 if (response.status !== 201)
   throw Error('Release rejected: HTTP ' + response.status);
 console.log(await response.json());

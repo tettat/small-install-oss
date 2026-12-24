@@ -1,3 +1,4 @@
+import { clientRoute } from './members.mjs';
 import { inspect } from './inspect.mjs';
 import { createServer } from 'node:http';
 import { createReadStream, createWriteStream, readFileSync } from 'node:fs';
@@ -205,6 +206,24 @@ export function service({
       }
       const token =
         /^Bearer (\S+)$/.exec(req.headers.authorization || '')?.[1] || '';
+      if (
+        ['/discover', '/join'].includes(p) ||
+        p.startsWith('/client/') ||
+        p.startsWith('/member/')
+      )
+        return await clientRoute({
+          req,
+          res,
+          p,
+          route,
+          q,
+          db,
+          sms,
+          send,
+          json,
+          download,
+          dir,
+        });
       if (route === 'GET /health') return send({ ok: true, sms: !!sms });
       if (route === 'POST /invites') {
         const { phone } = await json(req);
@@ -225,6 +244,14 @@ export function service({
           await sms(phone, code);
         } else check(typeof invite === 'string' && invite.length === 43);
         return send(db.create(name, invite, phone), 201);
+      }
+      if (p === '/members' || p.startsWith('/members/')) {
+        const input = req.method === 'POST' ? await json(req) : {};
+        if (input.phone) check(sms, 409, 'sms_disabled');
+        return send({
+          ...db.members.manage(token, req.method, p, input),
+          sms: !!sms,
+        });
       }
       if (route === 'GET /audit') return send(db.audit(token));
       if (route === 'POST /rotate') {

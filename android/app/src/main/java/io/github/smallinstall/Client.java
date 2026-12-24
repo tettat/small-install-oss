@@ -10,15 +10,15 @@ import java.nio.charset.StandardCharsets;
 import javax.net.ssl.HttpsURLConnection;
 
 final class Client {
-    private final String origin, token;
+    private final String origin, token, space;
 
-    Client(String origin, String token) {
+    Client(String origin, String token, String space) {
         URI uri = URI.create(origin);
         if (!"https".equals(uri.getScheme()) || uri.getHost()==null || uri.getRawUserInfo()!=null
-                || !uri.getRawPath().isEmpty() || uri.getQuery()!=null || uri.getFragment()!=null
-                || !token.matches("[A-Za-z0-9_-]{43}")) throw new IllegalArgumentException();
+                || !uri.getRawPath().matches("(/[A-Za-z0-9_-]+)*") || uri.getQuery()!=null || uri.getFragment()!=null
+                || (!space.isEmpty()&&!space.matches("[a-f0-9-]{36}")) || !token.isEmpty()&&!token.matches("[A-Za-z0-9_-]{43}")) throw new IllegalArgumentException();
         this.origin=origin;
-        this.token=token;
+        this.token=token;this.space=space;
     }
 
     private HttpsURLConnection get(String path) throws Exception {
@@ -27,25 +27,39 @@ final class Client {
         h.setUseCaches(false);
         h.setConnectTimeout(15000);
         h.setReadTimeout(30000);
-        h.setRequestProperty("Authorization","Bearer "+token);
+        if(!space.isEmpty())h.setRequestProperty("X-Space",space);
+        if(!token.isEmpty())h.setRequestProperty("Authorization","Bearer "+token);
         h.setRequestProperty("Accept-Encoding","identity");
         return h;
     }
 
     JSONObject catalog() throws Exception {
-        HttpsURLConnection h=get("/catalog");
+        JSONObject c=request(space.isEmpty()?"/catalog":"/client/catalog",null);
+        if(!"read".equals(c.getString("scope"))) throw new SecurityException();
+        c.getJSONArray("apps");
+        return c;
+    }
+
+    JSONObject request(String path,JSONObject body) throws Exception {
+        HttpsURLConnection h=get(path);
         try {
-            if(h.getResponseCode()!=200) throw new IOException();
+            if(body!=null){
+                h.setDoOutput(true);
+                h.setRequestMethod("POST");
+                h.setRequestProperty("Content-Type","application/json");
+                try(OutputStream out=h.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
+            }
+            int status=h.getResponseCode();
+            if(status==429)throw new IllegalStateException();
+            if(status==401||status==403)throw new SecurityException();
+            if(status!=200)throw new IOException();
             try(InputStream in=h.getInputStream(); ByteArrayOutputStream data=new ByteArrayOutputStream()){
                 byte[] buf=new byte[8192];
                 for(int n;(n=in.read(buf))!=-1;){
                     if(data.size()+n>2097152) throw new IOException();
                     data.write(buf,0,n);
                 }
-                JSONObject catalog=new JSONObject(data.toString("UTF-8"));
-                if(!"read".equals(catalog.getString("scope"))) throw new SecurityException();
-                catalog.getJSONArray("apps");
-                return catalog;
+                return new JSONObject(data.toString("UTF-8"));
             }
         } finally {h.disconnect();}
     }
@@ -70,7 +84,7 @@ final class Client {
         File part=new File(context.getCacheDir(),id+".pending.apk"),apk=new File(context.getCacheDir(),id+".apk");
         long offset=part.length();
         if(offset>=total){part.delete();offset=0;}
-        HttpsURLConnection h=get("/download/"+app+"?sha256="+sha);
+        HttpsURLConnection h=get((this.space.isEmpty()?"/download/":"/client/download/")+app+"?sha256="+sha);
         try{
             if(offset>0)h.setRequestProperty("Range","bytes="+offset+"-");
             if(h.getResponseCode()!=(offset==0?200:206) || h.getContentLengthLong()!=total-offset)

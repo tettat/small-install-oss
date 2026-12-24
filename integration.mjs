@@ -86,10 +86,32 @@ test('signed APK round-trip with the real build tools and publishing CLI', async
   await request('/keys', owner.token, undefined, 401);
   await request('/keys/' + reader.id, updated.token, undefined, 200, 'DELETE');
   assert.equal((await get()).status, 401);
+  const grant = await request('/members', updated.token, { label: 'mobile' });
+  const {
+    spaces: [device],
+  } = await request('/join', '', { invite: grant.invite });
+  const download = () =>
+    fetch(url + '/client/download/sample?sha256=' + sha, {
+      headers: {
+        'X-Space': device.id,
+        Authorization: 'Bearer ' + device.token,
+      },
+    });
+  assert.deepEqual(Buffer.from(await (await download()).arrayBuffer()), bytes);
+  await request(
+    '/members/' + grant.id,
+    updated.token,
+    undefined,
+    200,
+    'DELETE',
+  );
+  assert.equal((await download()).status, 401);
   const events = await request('/audit', updated.token);
   assert.deepEqual(
     events.map((e) => e.event),
     [
+      'member.revoked',
+      'member.granted',
       'key.revoked',
       'owner.rotated',
       'app.published',

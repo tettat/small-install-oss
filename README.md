@@ -23,7 +23,7 @@ curl -fsS http://127.0.0.1:8787/health
 
 1. **管理员**打开 [本机控制台](http://127.0.0.1:8787)，在「平台管理」输入 `.env` 中的 `INSTALL_ROOT` 值，生成一次性邀请码。也可[接入自己的短信验证服务](docs/deployment.md#可选短信验证)，预授权手机号。
 2. **团队负责人**用邀请码创建空间，保存仅显示一次的 Owner 密钥。进入「我的空间」→「连接空间」，用「发布签名 APK」上传第一个应用，例如 `demo`。
-3. **为设备签发只读密钥**。通过 [HTTPS 部署](docs/deployment.md) 暴露独立域名。在 [Android 客户端](#构建-android-客户端) 选择「加入」，输入 HTTPS 根地址和该设备的 read 密钥。不要填写 Owner 或发布密钥。
+3. **让用户加入**：管理台 →「空间访问与成员邀请」。默认隐藏；可设为仅可搜索（需要授权）或公开（任何人均可下载）。在 [Android 客户端](#构建-android-客户端) 填入 [HTTPS 服务地址](docs/deployment.md)，唯一公开且无其他可见空间时自动进入；私有空间使用一次性成员邀请码，或管理员预先授权的手机号验证进入。普通用户不接触 API Key。
 4. **发布新版**：保持包名、签名和应用 ID 不变，递增 versionCode。客户端打开或回到前台时检查当前空间，用户点击更新，校验通过后交给系统安装器确认。
 
 <details>
@@ -57,7 +57,7 @@ node publish.mjs https://apps.example.org demo ./app-release.apk
 flowchart LR
     CI[CI / CLI] -->|publish| S[SmallInstall]
     W[Web console] -->|owner| S
-    A[Android] -->|read| S
+    A[Android] -->|public or member session| S
     S --> D[(SQLite)]
     S --> F[APK files]
     S -. optional .-> G[SMS verifier]

@@ -5,7 +5,7 @@
     content="width=device-width, initial-scale=1"
   />
   <title>小心安装 · 空间管理</title
-  ><link rel="stylesheet" href="/style.css" />
+  ><link rel="stylesheet" href="./style.css" />
   <main>
     <header><b>◈　小心安装</b><span>SmallInstall · Community</span></header>
     <div class="hero">
@@ -47,6 +47,38 @@
       /></label>
       <button id="refresh">连接空间</button>
       <div id="apps"></div>
+      <details id="access" hidden>
+        <summary>空间访问与成员邀请</summary>
+        <p>让用户在客户端填写此地址：<code id="endpoint"></code></p>
+        <label
+          >空间可见性<select id="visibility">
+            <option value="hidden">隐藏 · 仅凭邀请或手机号授权加入</option>
+            <option value="listed">可搜索 · 仅显示名称，授权后进入</option>
+            <option value="public">公开 · 所有人均可浏览和下载</option>
+          </select></label
+        >
+        <button id="setMode">保存可见性</button>
+        <h3>邀请成员</h3>
+        <p>
+          仅可查看和下载本空间应用，不授予发布权限。成员邀请码一次有效，24
+          小时内使用。
+        </p>
+        <label
+          >备注<input
+            id="memberName"
+            maxlength="48"
+            placeholder="例如：内测设备"
+        /></label>
+        <label hidden id="memberSms"
+          >手机号（留空生成成员邀请码）<input
+            type="tel"
+            id="memberPhone"
+            maxlength="11"
+            autocomplete="off"
+        /></label>
+        <button id="admit">添加成员</button>
+        <div id="grants"></div>
+      </details>
       <details>
         <summary>发布签名 APK</summary>
         <p>首次发布绑定包名与签名，后续版本号必须递增。</p>
@@ -101,5 +133,5 @@
     </aside>
     <footer>密钥仅显示一次，请保存到密码管理器。离开前请关闭页面。</footer>
   </main>
-  <script type="module" src="/ui.js"></script>
+  <script type="module" src="./ui.js"></script>
 </html>

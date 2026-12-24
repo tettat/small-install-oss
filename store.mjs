@@ -1,3 +1,4 @@
+import { membership } from './members.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -141,6 +142,7 @@ export function storage(dir, root) {
   }
   return {
     close: () => db.close(),
+    members: membership(db, root, atomic, hash, auth, log),
     auth,
     invite,
     approved,

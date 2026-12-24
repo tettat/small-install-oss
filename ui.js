@@ -12,6 +12,7 @@ function show(message, result = '') {
   panel.scrollIntoView({ block: 'nearest' });
 }
 function tab(name) {
+  $('access').hidden = true;
   clear();
   for (const b of document.querySelectorAll('[data-tab]')) {
     $(b.dataset.tab).hidden = b.dataset.tab !== name;
@@ -37,7 +38,7 @@ const messages = {
 async function api(path, key, body, method = body ? 'POST' : 'GET') {
   const headers = { 'Content-Type': 'application/json' };
   if (key) headers.Authorization = 'Bearer ' + value(key);
-  const r = await fetch(path, {
+  const r = await fetch('.' + path, {
     redirect: 'error',
     method,
     headers,
@@ -82,14 +83,79 @@ function row(id, text) {
   $(id).append(el);
   return el;
 }
+const accessApi = (path, body, method) =>
+  api('/' + path, 'owner', body, method);
+const contextId = () => value('owner');
+function renderAccess(data) {
+  const id = contextId();
+  $('access').hidden = false;
+  $('endpoint').textContent =
+    location.origin + location.pathname.replace(/\/$/, '');
+  $('visibility').value = data.mode;
+  $('memberSms').hidden = !data.sms;
+  $('memberPhone').value = '';
+  $('memberName').value = '';
+  $('grants').replaceChildren();
+  for (const g of data.grants) {
+    const el = document.createElement('article'),
+      b = document.createElement('button');
+    el.textContent =
+      g.label +
+      ' · ' +
+      (g.phoneGrant
+        ? '手机号授权'
+        : g.used
+          ? '已加入'
+          : g.expires < Date.now()
+            ? '已过期'
+            : '等待加入');
+    b.textContent = '撤销';
+    bind(b, async () => {
+      if (
+        id !== contextId() ||
+        !confirm('撤销后该成员将失去私有访问权限。公开空间仍可匿名访问。')
+      )
+        return;
+      await accessApi('members/' + g.id, undefined, 'DELETE');
+      await refresh();
+    });
+    el.append(b);
+    $('grants').append(el);
+  }
+}
+bind($('setMode'), async () => {
+  const mode = $('visibility').value;
+  if (
+    mode === 'public' &&
+    !confirm('公开后任何人都能浏览和下载本空间当前及未来的全部应用，确定公开？')
+  )
+    return;
+  await accessApi('members/visibility', { mode });
+  await refresh();
+  show('空间可见性已保存');
+});
+bind($('admit'), async () => {
+  const r = await accessApi('members', {
+    label: $('memberName').value.trim(),
+    phone: $('memberPhone').value.trim(),
+  });
+  if (r.invite) show('成员邀请码 · 仅显示一次', r.invite);
+  else show('手机号已授权');
+  await refresh();
+});
 async function refresh() {
+  $('access').hidden = true;
   $('apps').replaceChildren();
   $('keys').replaceChildren();
-  const [audit, keys, catalog] = await Promise.all([
+  const before = contextId();
+  const [access, audit, keys, catalog] = await Promise.all([
+    accessApi('members'),
     api('/audit', 'owner'),
     api('/keys', 'owner'),
     api('/catalog', 'owner'),
   ]);
+  if (before !== contextId()) return;
+  renderAccess(access);
   $('audit').replaceChildren();
   for (const e of audit)
     row(
@@ -121,6 +187,9 @@ async function refresh() {
     ).append(b);
   }
 }
+$('owner').addEventListener('input', () => {
+  $('access').hidden = true;
+});
 bind($('refresh'), refresh);
 bind($('issue'), async () => {
   const r = await api('/keys', 'owner', {
@@ -142,7 +211,7 @@ bind($('upload'), async () => {
   if (!/^[a-z][a-z0-9-]{0,63}$/.test(app) || !apk || apk.size > 536870912)
     throw Error('检查应用 ID 和文件大小');
   show('正在上传并校验签名…');
-  const result = await fetch('/releases/' + app, {
+  const result = await fetch('./releases/' + app, {
     method: 'PUT',
     redirect: 'error',
     body: apk,

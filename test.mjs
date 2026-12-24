@@ -103,6 +103,62 @@ test('standalone public HTTP contract', async (t) => {
     assert.deepEqual(await call('/keys', b), []);
     await call('/catalog', root, null, 401);
   });
+  await t.test(
+    'discover only opted-in spaces, gate device access and revoke immediately',
+    async () => {
+      const id = (await call('/catalog', a)).space,
+        other = (await call('/catalog', b)).space;
+      const discover = () => call('/discover', '');
+      const catalog = (space, token, status = 200) =>
+        call('/client/catalog', token, null, status, 'GET', {
+          'X-Space': space,
+          Authorization: token ? 'Bearer ' + token : '',
+        });
+      assert.deepEqual((await discover()).spaces, []);
+      await call('/members', publisher.token, null, 403);
+      await call('/members/visibility', a, { mode: 'listed' });
+      assert.deepEqual((await discover()).spaces, [
+        { id, name: 'A', mode: 'listed' },
+      ]);
+      await catalog(id, '', 403);
+      const g = await call('/members', a, { label: 'device' });
+      await call('/join', '', { space: other, invite: g.invite }, 403);
+      const {
+        spaces: [device],
+      } = await call('/join', '', { space: id, invite: g.invite });
+      await call('/join', '', { invite: g.invite }, 403);
+      assert.equal((await catalog(id, device.token)).space, id);
+      await catalog(other, device.token, 401);
+      await call('/keys', device.token, null, 401);
+      await call('/members/' + g.id, b, null, 404, 'DELETE');
+      await call('/members/' + g.id, a, null, 200, 'DELETE');
+      await catalog(id, device.token, 401);
+      await call('/members/visibility', b, { mode: 'public' });
+      assert.equal((await discover()).multiSpace, true);
+      assert.equal((await catalog(other, '')).space, other);
+      await call('/members/visibility', b, { mode: 'hidden' });
+      await catalog(other, '', 403);
+    },
+  );
+  await t.test(
+    'pre-authorized phone joins two spaces without developer credentials',
+    async () => {
+      const phone = '13900000000';
+      await call('/member/send', '', { phone }, 403);
+      for (const owner of [a, b])
+        await call('/members', owner, { phone, label: 'cohort' });
+      await call('/member/send', '', { phone });
+      await call('/member/send', '', { phone }, 429);
+      await call('/member/verify', '', { phone, code: '000000' }, 403);
+      const { spaces } = await call('/member/verify', '', {
+        phone,
+        code: '012345',
+      });
+      assert.equal(spaces.length, 2);
+      assert.notEqual(spaces[0].token, spaces[1].token);
+      await call('/member/verify', '', { phone, code: '012345' }, 403);
+    },
+  );
   const bytes = Buffer.from('504b0304010203', 'hex');
   const sha = createHash('sha256').update(bytes).digest('hex');
   const put = (token, status, override = {}) =>

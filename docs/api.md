@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [部署](deployment.md)
 
-服务使用根路径。JSON 请求设置 `Content-Type: application/json`，最大 8 KiB。认证统一使用 `Authorization: Bearer <token>`，不要把密钥放在查询参数中。除上传下载外均为 JSON；成功默认 HTTP 200，错误形如 `{"error":"invalid_key"}`。无浏览器 Cookie 登录。
+服务使用根路径。JSON 请求设置 `Content-Type: application/json`，最大 8 KiB。管理 API 认证使用 `Authorization: Bearer <token>`，不要把密钥放在查询参数中。除上传下载外均为 JSON；成功默认 HTTP 200，错误形如 `{"error":"invalid_key"}`。无浏览器 Cookie 登录。
 
 ## 开通与管理
 
@@ -19,6 +19,25 @@
 | GET | /audit | owner | 最近 100 条密钥与发布事件，actor 为密钥 ID |
 
 新密钥对象：id、space、label、scope、expires、token。时间戳单位毫秒，Owner 的 expires=0。创建响应丢失时不要自动重试轮换。空间由密钥决定，不能通过传入 space 切换。
+
+## 客户端发现与成员权限
+
+普通用户不需要 API Key。以下路径相对所填 HTTPS 服务地址。成员会话不能用于管理 API 或发布。客户端不内置任何运营方网址。
+
+| Method | Path | 说明 |
+| --- | --- | --- |
+| GET | /discover | protocol=1、sms、multiSpace、spaces 数组。仅列出可搜索和公开空间，multiSpace 只统计可见项 |
+| POST | /join | {invite,space?}，一次性成员邀请码，24 小时内使用；可选 space 限定所选空间 |
+| POST | /member/send | {phone}，仅已授权号码可收取验证码，需启用 SMS |
+| POST | /member/verify | {phone,code}，获取该号码有权访问的空间 |
+| GET | /client/catalog | X-Space 指定空间；私有空间还需 Authorization: Bearer 成员会话 |
+| GET | /client/download/{app}?sha256={digest} | 同上，支持 Range，逐次复查授权 |
+| GET | /members | Owner 查询空间可见性和已授权成员 |
+| POST | /members/visibility | Owner 设置 {mode}：hidden 隐藏（默认）、listed 仅列名称及 ID、public 公开下载所有现有及未来应用 |
+| POST | /members | Owner 传 {label,phone?}，有手机号时预授权，否则返回一次性成员邀请码 |
+| DELETE | /members/{id} | Owner 撤销该授权及关联设备会话；已下载的包不会被远程删除 |
+
+加入或手机验证返回 {spaces:[{id,name,token,expires}]}。会话有效期 90 天，到期需手机号重新验证或申请新邀请。平台建空间邀请码与成员邀请码互不通用。公开访问不发送 Authorization。
 
 ## 发布与更新
 
