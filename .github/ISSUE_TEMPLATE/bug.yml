@@ -1,0 +1,24 @@
+name: Bug report / 问题反馈
+description: Reproducible behavior only. Never post credentials or private APKs.
+body:
+  - type: markdown
+    attributes:
+      value: "Security issue? See SECURITY.md. 不要上传密钥、手机号、验证码或私有 APK。"
+  - type: textarea
+    id: environment
+    attributes:
+      label: Version and deployment / 版本及部署环境
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal reproduction / 最小复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed results / 预期与实际结果
+    validations:
+      required: true

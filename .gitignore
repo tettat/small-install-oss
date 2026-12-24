@@ -1,0 +1,13 @@
+data/
+.env*
+*.apk
+*.sqlite*
+
+.gradle/
+build/
+local.properties
+*.jks
+*.keystore
+.idea/
+*.sqlite-*
+node_modules/

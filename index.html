@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>小心安装 · 空间管理</title
+  ><link rel="stylesheet" href="/style.css" />
+  <main>
+    <header><b>◈　小心安装</b><span>SmallInstall · Community</span></header>
+    <div class="hero">
+      <small>SMALLINSTALL &nbsp; / &nbsp; DISTRIBUTION</small>
+      <h1>空间管理</h1>
+      <p>从第一份签名包，到团队的每一次更新。</p>
+    </div>
+    <nav>
+      <button data-tab="create">创建空间</button
+      ><button data-tab="manage">我的空间</button
+      ><button data-tab="platform">平台管理</button>
+    </nav>
+    <section id="create">
+      <h2>开通独立空间</h2>
+      <label
+        >空间名称<input id="name" maxlength="48" placeholder="例如：工作室内测"
+      /></label>
+      <label
+        >一次性邀请码<input type="password" id="invite" autocomplete="off"
+      /></label>
+      <details hidden id="sms">
+        <summary>改用已获授权的手机号</summary>
+        <label>手机号<input type="tel" id="phone" /></label
+        ><button id="send">发送验证码</button>
+        <label
+          >短信验证码<input
+            id="otp"
+            inputmode="numeric"
+            maxlength="6"
+            autocomplete="one-time-code"
+        /></label>
+      </details>
+      <button class="primary" id="open">创建并领取管理密钥</button>
+    </section>
+    <section id="manage" hidden>
+      <h2>管理空间</h2>
+      <label
+        >空间管理密钥<input type="password" autocomplete="off" id="owner"
+      /></label>
+      <button id="refresh">连接空间</button>
+      <div id="apps"></div>
+      <details>
+        <summary>发布签名 APK</summary>
+        <p>首次发布绑定包名与签名，后续版本号必须递增。</p>
+        <label
+          >应用 ID<input id="app" placeholder="example-app" maxlength="64"
+        /></label>
+        <label
+          >安装包 · 最大 512 MiB<input type="file" accept=".apk" id="apk"
+        /></label>
+        <button class="primary" id="upload">校验并发布</button>
+      </details>
+      <h2>访问密钥</h2>
+      <div id="keys"></div>
+      <details>
+        <summary>签发 API Key</summary>
+        <label>用途<input id="label" placeholder="例如：构建流水线" /></label>
+        <label
+          >权限<select id="scope">
+            <option value="read">只读 · 查更新与下载</option>
+            <option value="publish">发布 · 含读取权限</option>
+          </select></label
+        >
+        <label
+          >有效天数<input type="number" id="days" value="30" min="1" max="365"
+        /></label>
+        <button class="primary" id="issue">创建密钥</button>
+      </details>
+      <details>
+        <summary>近期操作记录</summary>
+        <div id="audit"></div>
+      </details>
+      <details>
+        <summary>安全设置</summary>
+        <p>轮换后当前管理密钥立即失效。已签发的 API Key 需要单独撤销。</p>
+        <button id="rotate">轮换管理密钥</button>
+      </details>
+    </section>
+    <section id="platform" hidden>
+      <h2>授权创建空间</h2>
+      <label
+        >平台密钥<input type="password" autocomplete="off" id="root"
+      /></label>
+      <label hidden id="allow"
+        >手机号（留空则生成邀请码）<input type="tel" id="target"
+      /></label>
+      <button id="approve" class="primary">签发一次性授权</button>
+      <p>24 小时有效，只能创建一个空间。</p>
+    </section>
+    <aside hidden>
+      <strong id="message" role="status"></strong><code id="result"></code
+      ><button id="clear">清除显示</button>
+    </aside>
+    <footer>密钥仅显示一次，请保存到密码管理器。离开前请关闭页面。</footer>
+  </main>
+  <script type="module" src="/ui.js"></script>
+</html>

@@ -1,0 +1,17 @@
+services:
+  install:
+    build: .
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      INSTALL_ROOT: ${INSTALL_ROOT:?Set a random administrator secret}
+      SPACE_BYTES: ${SPACE_BYTES:-5368709120}
+      INSTALL_SMS_ORIGIN: ${INSTALL_SMS_ORIGIN:-}
+    ports: ["127.0.0.1:8787:8787"]
+    volumes: ["artifacts:/data"]
+volumes:
+  artifacts:
