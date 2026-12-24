@@ -1,5 +1,7 @@
 # SmallInstall Community
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-00675D.svg)](../LICENSE)
+
 Self-host signed Android APK distribution for trusted teams. One Node process serves the management console, API and artifacts. SQLite and a local directory are the only persistent state. No hosted account or npm dependencies are required.
 
 [中文](../README.md) · [HTTP API](api.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md)

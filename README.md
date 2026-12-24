@@ -1,5 +1,7 @@
 # SmallInstall · 小心安装
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-00675D.svg)](LICENSE)
+
 **把签名 APK 从构建流水线交到测试者手里。** 一台服务器、一个数据目录，附带 Web 管理台、命令行发布工具和 Android 客户端。
 
 [English](docs/README.en.md) · [部署指南](docs/deployment.md) · [HTTP API](docs/api.md) · [安全边界](SECURITY.md) · [参与贡献](CONTRIBUTING.md)
